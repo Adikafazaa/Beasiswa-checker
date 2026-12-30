@@ -39,12 +39,15 @@
                     <h1 id="d-title" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1 break-words">{{ $scholarship->name }}</h1>
                 </div>
                 <div class="flex flex-wrap gap-2 shrink-0">
-                    <form method="POST" action="{{ route('bookmarks.toggle', $scholarship) }}">
-                        @csrf
-                        <button type="submit" class="min-h-[44px] px-4 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover transition-colors">
-                            {{ $isBookmarked ? 'Hapus Bookmark' : 'Simpan' }}
-                        </button>
-                    </form>
+                    @if (Route::has('bookmarks.toggle'))
+                        <form method="POST" action="{{ route('bookmarks.toggle', $scholarship) }}" x-data="{ saving: false }" @submit="saving = true">
+                            @csrf
+                            <input type="hidden" name="is_bookmarked" value="{{ $isBookmarked ? 0 : 1 }}">
+                            <button type="submit" :disabled="saving" class="min-h-[44px] px-4 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover transition-colors">
+                                {{ $isBookmarked ? 'Hapus Bookmark' : 'Simpan' }}
+                            </button>
+                        </form>
+                    @endif
                     @if ($safeSourceUrl)
                         <a href="{{ $safeSourceUrl }}" target="_blank" rel="noopener noreferrer" class="min-h-[44px] px-4 rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold hover:border-accent hover:text-accent transition-colors inline-flex items-center">
                             Situs Resmi
@@ -96,10 +99,12 @@
             </div>
 
             @if (! $eligibility['hasProfile'])
-                <div class="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <span>Isi profil akademik untuk mengecek kecocokan syarat.</span>
-                    <a href="{{ route('profile.academic.edit', ['onboarding' => 1]) }}" class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center shrink-0 transition-colors">Isi Profil</a>
-                </div>
+                @if (Route::has('profile.academic.edit'))
+                    <div class="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span>Isi profil akademik untuk mengecek kecocokan syarat.</span>
+                        <a href="{{ route('profile.academic.edit', ['onboarding' => 1]) }}" class="min-h-[44px] px-4 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center shrink-0 transition-colors">Isi Profil</a>
+                    </div>
+                @endif
             @elseif ($eligibility['eligible'])
                 <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
                     Profilmu memenuhi seluruh syarat minimum program ini.

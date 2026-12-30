@@ -56,7 +56,7 @@ class ScholarshipCatalogTest extends TestCase
             ->assertSee('Dibuka');
     }
 
-    public function test_catalog_search_escapes_wildcards_and_open_only_filters_expired(): void
+    public function test_catalog_search_and_open_only_filter(): void
     {
         $this->withoutVite();
         [$uk, $global] = $this->seedScholarships();
@@ -86,5 +86,26 @@ class ScholarshipCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Portal Instansi Beasiswa')
             ->assertSee('Buka Portal');
+    }
+
+    public function test_open_filter_includes_flexible_deadlines_but_excludes_expired_programs(): void
+    {
+        $this->withoutVite();
+        [$uk] = $this->seedScholarships();
+        $uk->update(['deadline_date' => null]);
+        $this->actingAs(User::factory()->create())->get('/scholarships?open_only=1')
+            ->assertOk()->assertViewHas('scholarships', fn ($rows) => $rows->pluck('id')->all() === [$uk->id]);
+    }
+
+    public function test_search_treats_wildcards_and_escape_characters_as_literal_text(): void
+    {
+        $this->withoutVite();
+        [$uk] = $this->seedScholarships();
+        $uk->update(['name' => '100% Full_Award', 'provider' => 'UK!Test\\2026']);
+        $this->actingAs(User::factory()->create());
+        foreach (['%', '_', '!', '\\', '100%', 'Test\\2'] as $search) {
+            $this->get('/scholarships?'.http_build_query(['q' => $search]))
+                ->assertOk()->assertViewHas('scholarships', fn ($rows) => $rows->pluck('id')->all() === [$uk->id]);
+        }
     }
 }

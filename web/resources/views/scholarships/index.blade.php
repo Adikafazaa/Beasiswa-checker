@@ -23,7 +23,7 @@
         </a>
     </div>
 
-    @if (! $profile)
+    @if (! $profile && Route::has('profile.academic.edit'))
         <div class="bg-amber-50 border border-amber-300 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="text-sm font-bold text-amber-950">Profil akademik belum dilengkapi</h2>
@@ -174,12 +174,15 @@
                             <a href="{{ route('scholarships.show', $s->slug) }}" class="flex-1 sm:flex-none min-h-[44px] px-4 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover transition-colors inline-flex items-center justify-center">
                                 Detail
                             </a>
-                            <form method="POST" action="{{ route('bookmarks.toggle', $s) }}" class="flex-1 sm:flex-none">
-                                @csrf
-                                <button type="submit" class="w-full min-h-[44px] px-4 rounded-lg border text-sm font-semibold transition-colors inline-flex items-center justify-center {{ $saved ? 'border-accent/35 bg-accent-soft text-accent' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
-                                    {{ $saved ? 'Tersimpan' : 'Simpan' }}
-                                </button>
-                            </form>
+                            @if (Route::has('bookmarks.toggle'))
+                                <form method="POST" action="{{ route('bookmarks.toggle', $s) }}" class="flex-1 sm:flex-none" x-data="{ saving: false }" @submit="saving = true">
+                                    @csrf
+                                    <input type="hidden" name="is_bookmarked" value="{{ $saved ? 0 : 1 }}">
+                                    <button type="submit" :disabled="saving" class="w-full min-h-[44px] px-4 rounded-lg border text-sm font-semibold transition-colors inline-flex items-center justify-center {{ $saved ? 'border-accent/35 bg-accent-soft text-accent' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
+                                        {{ $saved ? 'Tersimpan' : 'Simpan' }}
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </article>
@@ -215,22 +218,24 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between gap-2">
-            <h2 class="font-display text-base font-bold text-slate-900">Profil Aktif</h2>
-            <a href="{{ route('profile.academic.edit') }}" class="text-xs font-bold text-accent hover:underline min-h-[44px] px-2.5 -mr-2.5 inline-flex items-center">Ubah</a>
+    @if (Route::has('profile.academic.edit'))
+        <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-display text-base font-bold text-slate-900">Profil Aktif</h2>
+                <a href="{{ route('profile.academic.edit') }}" class="text-xs font-bold text-accent hover:underline min-h-[44px] px-2.5 -mr-2.5 inline-flex items-center">Ubah</a>
+            </div>
+            @if (! $profile)
+                <p class="text-xs text-slate-600 leading-relaxed">Profil belum diisi.</p>
+                <a href="{{ route('profile.academic.edit', ['onboarding' => 1]) }}" class="w-full min-h-[44px] rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center transition-colors">Isi Profil Sekarang</a>
+            @else
+                <dl class="grid grid-cols-2 gap-3 text-xs tabular-nums">
+                    <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">Jenjang</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ $profile->target_degree }}</dd></div>
+                    <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">IPK</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ number_format((float) $profile->gpa, 2) }}</dd></div>
+                    <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">IELTS</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ $profile->ielts_score ?? '-' }}</dd></div>
+                    <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">Kerja</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ $profile->work_exp_years }} th</dd></div>
+                </dl>
+            @endif
         </div>
-        @if (! $profile)
-            <p class="text-xs text-slate-600 leading-relaxed">Profil belum diisi.</p>
-            <a href="{{ route('profile.academic.edit', ['onboarding' => 1]) }}" class="w-full min-h-[44px] rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center transition-colors">Isi Profil Sekarang</a>
-        @else
-            <dl class="grid grid-cols-2 gap-3 text-xs tabular-nums">
-                <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">Jenjang</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ $profile->target_degree }}</dd></div>
-                <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">IPK</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ number_format((float) $profile->gpa, 2) }}</dd></div>
-                <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">IELTS</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ $profile->ielts_score ?? '-' }}</dd></div>
-                <div class="p-3 rounded-lg bg-canvas"><dt class="text-slate-600">Kerja</dt><dd class="font-bold text-slate-900 mt-0.5 text-sm">{{ $profile->work_exp_years }} th</dd></div>
-            </dl>
-        @endif
-    </div>
+    @endif
 </div>
 @endsection
