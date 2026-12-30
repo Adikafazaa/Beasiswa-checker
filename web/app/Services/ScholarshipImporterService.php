@@ -258,10 +258,10 @@ class ScholarshipImporterService
             ? array_values(array_filter(array_map(fn ($v) => strtoupper(trim((string) $v)), $raw['target_degrees'])))
             : ['S2'];
 
-        $countriesRaw = $raw['eligible_countries'] ?? $raw['target_countries'] ?? ['GLOBAL'];
+        $countriesRaw = $raw['eligible_countries'] ?? $raw['target_countries'] ?? ['Global'];
         $eligibleCountries = is_array($countriesRaw) && ! empty($countriesRaw)
             ? array_values(array_filter(array_map(fn ($v) => trim((string) $v), $countriesRaw)))
-            : ['GLOBAL'];
+            : ['Global'];
 
         $deadline = $raw['deadline_date'] ?? null;
         if ($deadline !== null && $deadline !== '') {
