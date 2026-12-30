@@ -104,9 +104,10 @@
                 <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
                     Profilmu memenuhi seluruh syarat minimum program ini.
                 </div>
-            @else
+            @endif
+            @if ($eligibility['gaps'])
                 <div class="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-950">
-                    <strong>Gap terhadap profil:</strong>
+                    <strong>{{ $eligibility['eligible'] ? 'Saran untuk memperkuat profil' : 'Syarat dan selisih profil' }}</strong>
                     <ul class="list-disc pl-5 mt-1 space-y-1">
                         @foreach ($eligibility['gaps'] as $gap)
                             <li>{{ $gap }}</li>

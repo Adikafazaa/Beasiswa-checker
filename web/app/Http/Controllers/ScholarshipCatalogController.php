@@ -154,12 +154,12 @@ class ScholarshipCatalogController extends Controller
             return ['hasProfile' => false, 'eligible' => false, 'gaps' => []];
         }
 
-        $result = $this->engine->evaluateEligibility($profile, $scholarship);
+        $result = $this->engine->matchScholarship($profile, $scholarship);
 
         return [
             'hasProfile' => true,
             'eligible' => $result['is_eligible'],
-            'gaps' => $result['failed_reasons'],
+            'gaps' => array_values(array_unique(array_merge($result['failed_reasons'], $result['gaps']))),
         ];
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scholarship;
+use App\Models\UserScholarshipFlag;
+use App\Services\AiAdvisorService;
 use App\Services\MatchingEngineService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -11,7 +13,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, MatchingEngineService $engine): View
+    public function index(Request $request, MatchingEngineService $engine, AiAdvisorService $advisor): View
     {
         $profile = $request->user()->profile;
         $results = [];
@@ -33,7 +35,17 @@ class DashboardController extends Controller
             array_count_values(array_column($results, 'quadrant'))
         );
 
-        $top = array_slice($results, 0, 5);
+        $bookmarks = $profile
+            ? UserScholarshipFlag::where('user_id', $request->user()->id)
+                ->where('is_bookmarked', true)->pluck('scholarship_id')->flip()
+            : collect();
+        $savedAdvice = filled($profile?->last_ai_analysis);
+        $advice = $savedAdvice ? $profile->last_ai_analysis : null;
+        if (! $savedAdvice && $profile && $results) {
+            $advice = $advisor->buildRuleBasedAdvice($profile, $results);
+        }
+
+        $top = array_slice($results, 0, 8);
         $chart = [
             'labels' => array_column($top, 'name'),
             'scores' => array_column($top, 'overall_fit_score'),
@@ -54,6 +66,8 @@ class DashboardController extends Controller
             'fragment' => 'matrix',
         ]);
 
-        return view('dashboard.index', compact('profile', 'counts', 'chart', 'filter', 'matrix'));
+        return view('dashboard.index', compact(
+            'profile', 'counts', 'chart', 'filter', 'matrix', 'bookmarks', 'advice', 'savedAdvice'
+        ));
     }
 }
