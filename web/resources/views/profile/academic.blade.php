@@ -26,7 +26,7 @@
                 </p>
             </div>
             @if ($isOnboarding)
-                <a href="{{ route('scholarships.index') }}" class="min-h-[44px] px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center transition-colors shrink-0">
+                <a href="{{ route(Route::has('scholarships.index') ? 'scholarships.index' : 'dashboard') }}" class="min-h-[44px] px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center transition-colors shrink-0">
                     Lewati dulu
                 </a>
             @endif
@@ -189,7 +189,7 @@
             </div>
 
             <div>
-                <p class="text-sm font-semibold text-slate-800 mb-2.5">Negara Target (pilih satu atau lebih)</p>
+                <p class="text-sm font-semibold text-slate-800 mb-2.5">Negara Target (opsional)</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                     @foreach ($countries as $country)
                         <label class="flex items-center gap-2.5 min-h-[44px] px-3 rounded-lg border border-slate-200 hover:bg-canvas text-sm cursor-pointer">
@@ -200,6 +200,7 @@
                         </label>
                     @endforeach
                 </div>
+                <p class="mt-2 text-xs text-slate-600">Kosongkan jika kamu terbuka untuk semua negara.</p>
                 @error('target_countries.*')
                     <p role="alert" class="text-xs font-medium text-red-700 mt-1.5">{{ $message }}</p>
                 @enderror
@@ -208,12 +209,12 @@
 
         <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
             @if ($isOnboarding)
-                <a href="{{ route('scholarships.index') }}" class="min-h-[44px] px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 inline-flex items-center justify-center transition-colors">
+                <a href="{{ route(Route::has('scholarships.index') ? 'scholarships.index' : 'dashboard') }}" class="min-h-[44px] px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 inline-flex items-center justify-center transition-colors">
                     Lewati untuk sekarang
                 </a>
             @endif
             <button type="submit" class="min-h-[44px] px-6 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover transition-colors">
-                {{ $isOnboarding ? 'Simpan & Jelajahi Katalog' : 'Simpan Profil' }}
+                {{ $isOnboarding && Route::has('scholarships.index') ? 'Simpan & Jelajahi Katalog' : 'Simpan Profil' }}
             </button>
         </div>
     </form>
