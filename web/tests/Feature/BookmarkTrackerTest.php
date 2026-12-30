@@ -114,4 +114,21 @@ class BookmarkTrackerTest extends TestCase
             'personal_notes' => 'Catatan rahasia User A',
         ]);
     }
+
+    public function test_repeated_requests_preserve_the_intended_state_and_notes(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $url = '/bookmarks/'.$this->createScholarship()->id.'/toggle';
+        $this->post($url, ['is_bookmarked' => 0])->assertRedirect();
+        $this->assertDatabaseCount('user_scholarship_flags', 0);
+        $this->post($url, ['is_bookmarked' => 1])->assertRedirect();
+        UserScholarshipFlag::sole()->update(['personal_notes' => 'Draf', 'application_status' => 'DRAFTING']);
+        foreach ([1, 0, 0, 1, 1] as $desired) {
+            $this->post($url, ['is_bookmarked' => $desired])->assertSessionHasNoErrors();
+            $this->assertDatabaseCount('user_scholarship_flags', 1);
+            $this->assertDatabaseHas('user_scholarship_flags', [
+                'is_bookmarked' => $desired, 'personal_notes' => 'Draf', 'application_status' => 'DRAFTING',
+            ]);
+        }
+    }
 }

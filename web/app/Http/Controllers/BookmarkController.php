@@ -7,6 +7,7 @@ use App\Models\Scholarship;
 use App\Models\UserScholarshipFlag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class BookmarkController extends Controller
@@ -27,36 +28,33 @@ class BookmarkController extends Controller
 
     public function toggle(Request $request, Scholarship $scholarship): RedirectResponse
     {
-        $userId = $request->user()->id;
-
-        $flag = UserScholarshipFlag::where('user_id', $userId)
-            ->where('scholarship_id', $scholarship->id)
-            ->first();
-
-        if ($flag && $flag->is_bookmarked) {
-            $flag->update(['is_bookmarked' => false]);
-            $message = 'Bookmark dihapus.';
-        } elseif ($flag) {
-            $flag->update([
-                'is_bookmarked' => true,
-                'application_status' => $flag->application_status === 'UNMARKED'
-                    ? 'SAVED'
-                    : $flag->application_status,
-            ]);
-            $message = 'Disimpan ke Bookmark.';
-        } else {
-            UserScholarshipFlag::create([
-                'user_id' => $userId,
+        $request->validate(['is_bookmarked' => ['sometimes', 'boolean']]);
+        $saved = DB::transaction(function () use ($request, $scholarship): bool {
+            // Serialize writes even when no flag exists yet.
+            $user = $request->user();
+            $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+            $flag = UserScholarshipFlag::firstOrNew([
+                'user_id' => $user->id,
                 'scholarship_id' => $scholarship->id,
-                'is_bookmarked' => true,
-                'priority_level' => 'MEDIUM',
-                'application_status' => 'SAVED',
-                'personal_notes' => null,
-            ]);
-            $message = 'Disimpan ke Bookmark.';
-        }
+            ], ['priority_level' => 'MEDIUM', 'application_status' => 'SAVED']);
 
-        return back()->with('status', $message);
+            $desired = $request->has('is_bookmarked')
+                ? $request->boolean('is_bookmarked')
+                : ! $flag->is_bookmarked;
+
+            if (! $flag->exists && ! $desired) {
+                return false;
+            }
+            if ($desired && $flag->application_status === 'UNMARKED') {
+                $flag->application_status = 'SAVED';
+            }
+            $flag->is_bookmarked = $desired;
+            $flag->save();
+
+            return $desired;
+        }, 3);
+
+        return back()->with('status', $saved ? 'Disimpan ke Bookmark.' : 'Bookmark dihapus.');
     }
 
     public function update(UpdateBookmarkRequest $request, Scholarship $scholarship): RedirectResponse
