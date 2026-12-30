@@ -44,8 +44,8 @@
                 <label for="f-degree" class="block text-xs font-bold text-slate-700 mb-1.5">Jenjang</label>
                 <select id="f-degree" name="degree" onchange="this.form.submit()" class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm">
                     <option value="">Semua Jenjang</option>
-                    @foreach (['S1', 'S2', 'S3'] as $deg)
-                        <option value="{{ $deg }}" @selected($filters['degree'] === $deg)>{{ $deg }}</option>
+                    @foreach (['S1', 'S2', 'S3', 'NON_DEGREE'] as $deg)
+                        <option value="{{ $deg }}" @selected($filters['degree'] === $deg)>{{ $deg === 'NON_DEGREE' ? 'Non-Degree' : $deg }}</option>
                     @endforeach
                 </select>
             </div>
@@ -131,7 +131,7 @@
         <div class="space-y-4">
             @foreach ($scholarships as $s)
                 @php
-                    $isOpen = $s->deadline_date === null || ! $s->deadline_date->isPast();
+                    $isOpen = $s->deadline_date === null || ! $s->deadline_date->endOfDay()->isPast();
                     $daysLeft = $s->deadline_date ? now()->startOfDay()->diffInDays($s->deadline_date->startOfDay(), false) : null;
                     $saved = in_array($s->id, $bookmarkedIds, true);
                     $elig = $eligibilityMap[$s->id] ?? ['hasProfile' => false, 'eligible' => false, 'gaps' => []];

@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $isOpen = $scholarship->deadline_date === null || ! $scholarship->deadline_date->isPast();
+    $isOpen = $scholarship->deadline_date === null || ! $scholarship->deadline_date->endOfDay()->isPast();
     $fundingLabels = [
         'FULLY_FUNDED' => 'Fully Funded',
         'PARTIAL' => 'Partial',

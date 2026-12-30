@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\UpdateApplicantProfileRequest;
 use App\Models\Scholarship;
 use App\Models\UserProfile;
 use App\Models\UserScholarshipFlag;
@@ -11,19 +10,32 @@ use Illuminate\View\View;
 
 class ScholarshipCatalogController extends Controller
 {
+    private const COUNTRIES = [
+        'UK',
+        'USA',
+        'Germany',
+        'Europe',
+        'Australia',
+        'Asia',
+        'Indonesia',
+        'Hungary',
+        'Japan',
+        'Global',
+    ];
+
     public function index(Request $request): View
     {
         $userId = $request->user()->id;
         $profile = UserProfile::where('user_id', $userId)->first();
 
         $search = trim(mb_substr((string) $request->query('q', ''), 0, 80));
-        $degree = in_array($request->query('degree'), ['S1', 'S2', 'S3'], true)
+        $degree = in_array($request->query('degree'), ['S1', 'S2', 'S3', 'NON_DEGREE'], true)
             ? (string) $request->query('degree')
             : '';
         $funding = in_array($request->query('funding'), ['FULLY_FUNDED', 'PARTIAL', 'TUITION_ONLY'], true)
             ? (string) $request->query('funding')
             : '';
-        $country = in_array($request->query('country'), UpdateApplicantProfileRequest::ALLOWED_COUNTRIES, true)
+        $country = in_array($request->query('country'), self::COUNTRIES, true)
             ? (string) $request->query('country')
             : '';
         $openOnly = $request->boolean('open_only');
@@ -47,7 +59,10 @@ class ScholarshipCatalogController extends Controller
         }
 
         if ($country !== '') {
-            $query->whereJsonContains('eligible_countries', $country);
+            $query->where(function ($sub) use ($country): void {
+                $sub->whereJsonContains('eligible_countries', $country)
+                    ->orWhereJsonContains('eligible_countries', 'Global');
+            });
         }
 
         if ($openOnly) {
@@ -81,7 +96,7 @@ class ScholarshipCatalogController extends Controller
             'bookmarkedIds' => $bookmarkedIds,
             'upcomingDeadlines' => $upcomingDeadlines,
             'eligibilityMap' => $eligibilityMap,
-            'countries' => UpdateApplicantProfileRequest::ALLOWED_COUNTRIES,
+            'countries' => self::COUNTRIES,
             'filters' => compact('search', 'degree', 'funding', 'country', 'openOnly'),
         ]);
     }
@@ -130,6 +145,7 @@ class ScholarshipCatalogController extends Controller
         return preg_match('/^https?:\/\//i', $trimmed) === 1 ? $trimmed : null;
     }
 
+    // TODO(Fase 2): Ganti evaluateBasicEligibility() dengan MatchingEngineService milik Akhdan agar konsisten dengan Dashboard.
     private function evaluateBasicEligibility(Scholarship $s, ?UserProfile $profile): array
     {
         if (! $profile) {
