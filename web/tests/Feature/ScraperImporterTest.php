@@ -167,4 +167,25 @@ class ScraperImporterTest extends TestCase
         $this->assertStringContainsString('Chevening UK', $result['advice']);
         $this->assertSame($result['advice'], $profile->fresh()->last_ai_analysis);
     }
+
+    public function test_import_rejects_non_http_source_url(): void
+    {
+        $log = app(ScholarshipImporterService::class)->importFromArray([
+            [
+                'slug' => 'xss-url-test',
+                'source_url' => 'javascript:alert(1)',
+                'name' => 'Unsafe URL Scholarship',
+                'provider' => 'Bad Actor',
+                'funding_type' => 'FULLY_FUNDED',
+                'target_degrees' => ['S2'],
+                'eligible_countries' => ['Global'],
+                'min_gpa' => 3.0,
+                'min_work_exp_years' => 0,
+            ],
+        ], 'untrusted_upload.json');
+
+        $this->assertSame('FAILED', $log->status);
+        $this->assertSame(1, $log->items_failed);
+        $this->assertDatabaseMissing('scholarships', ['slug' => 'xss-url-test']);
+    }
 }

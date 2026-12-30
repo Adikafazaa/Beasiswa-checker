@@ -167,7 +167,7 @@ class ScholarshipImporterService
             $normalized = $this->normalizeRawItem($rawItem);
             $validator = Validator::make($normalized, [
                 'slug' => ['required', 'string', 'max:120'],
-                'source_url' => ['nullable', 'string', 'max:500'],
+                'source_url' => ['nullable', 'url:http,https', 'max:500'],
                 'name' => ['required', 'string', 'max:200'],
                 'provider' => ['required', 'string', 'max:200'],
                 'funding_type' => ['required', Rule::in(self::VALID_FUNDING_TYPES)],

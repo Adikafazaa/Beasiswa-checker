@@ -144,32 +144,30 @@ class MatchingEngineTest extends TestCase
             'target_countries' => ['Germany'],
         ]);
 
-        $ineligible = new Scholarship([
-            'id' => 10,
+        $ineligible = (new Scholarship([
             'slug' => 'age_locked',
             'name' => 'Age Locked',
             'provider' => 'A',
             'funding_type' => 'FULLY_FUNDED',
             'target_degrees' => ['S2'],
-            'eligible_countries' => ['GLOBAL'],
+            'eligible_countries' => ['Global'],
             'max_age' => 20,
             'min_gpa' => 2.50,
             'min_work_exp_years' => 0.0,
-        ]);
+        ]))->forceFill(['id' => 10]);
 
-        $eligible = new Scholarship([
-            'id' => 11,
+        $eligible = (new Scholarship([
             'slug' => 'global_open',
             'name' => 'Global Open',
             'provider' => 'B',
             'funding_type' => 'FULLY_FUNDED',
             'target_degrees' => ['S2'],
-            'eligible_countries' => ['GLOBAL'],
+            'eligible_countries' => ['Global'],
             'max_age' => 35,
             'min_gpa' => 3.00,
             'min_ielts' => 6.5,
             'min_work_exp_years' => 0.0,
-        ]);
+        ]))->forceFill(['id' => 11]);
 
         $sorted = $this->engine->matchAll($profile, [$ineligible, $eligible]);
 

@@ -8,6 +8,10 @@ use Throwable;
 
 class AiAdvisorService
 {
+    public function __construct(
+        private readonly LanguageNormalizer $normalizer = new LanguageNormalizer()
+    ) {}
+
     /**
      * Generate on-demand AI gap analysis, cache it in `user_profiles.last_ai_analysis`,
      * and fall back to rule-based advice (0 token) if no API key is configured or call fails.
@@ -67,7 +71,7 @@ class AiAdvisorService
         $reachCount = count(array_filter($matchResults, fn ($r) => ($r['quadrant'] ?? '') === 'REACH'));
         $lines[] = "2. Peta Peluang: {$safetyCount} Safety, {$targetCount} Target, dan {$reachCount} Reach.";
 
-        if ((float) ($profile->ielts_score ?? 0) < 7.0 && $profile->toefl_ibt_score === null) {
+        if ($this->normalizer->getBestIeltsEquivalent($profile) < 7.0) {
             $lines[] = '3. Bahasa: Pertimbangkan meningkatkan skor IELTS ke 7.0+ (atau tes ekuivalen) untuk memperlebar peluang ke beasiswa internasional.';
         }
 
