@@ -19,10 +19,11 @@ class RunScraperRequest extends FormRequest
     {
         return [
             'mode' => ['required', 'in:url,text,json'],
-            'url' => ['exclude_unless:mode,url', 'bail', 'required', 'string', 'max:500', 'url:http,https',
+            'url' => ['exclude_unless:mode,url', 'bail', 'required', 'string', 'max:2048', 'url:http,https',
                 $this->validatePublicUrl(...)],
             'text' => ['exclude_unless:mode,text', 'required', 'string', 'max:20000'],
-            'json_file' => ['exclude_unless:mode,json', 'bail', 'required', 'file', 'max:2048', 'extensions:json',
+            'source_name' => ['exclude_unless:mode,text', 'nullable', 'string', 'max:200'],
+            'json_file' => ['exclude_unless:mode,json', 'bail', 'required', 'file', 'max:2048', 'mimes:json,txt', 'extensions:json,txt',
                 $this->validateUpload(...)],
         ];
     }
@@ -122,12 +123,14 @@ class RunScraperRequest extends FormRequest
             'url.required' => 'Masukkan URL pengumuman.',
             'url.string' => 'Masukkan satu alamat situs.',
             'url.url' => 'Masukkan alamat HTTP atau HTTPS yang valid.',
-            'url.max' => 'URL maksimal 500 karakter.',
+            'url.max' => 'URL maksimal 2.048 karakter.',
             'text.*' => 'Masukkan teks beasiswa hingga 20.000 karakter.',
             'json_file.required' => 'Pilih berkas JSON.',
             'json_file.file' => 'Unggah berkas JSON yang valid.',
             'json_file.max' => 'Ukuran berkas maksimal 2 MB.',
-            'json_file.extensions' => 'Gunakan berkas dengan ekstensi .json.',
+            'source_name.*' => 'Nama sumber maksimal 200 karakter.',
+            'json_file.mimes' => 'Pilih berkas JSON atau teks berisi data JSON.',
+            'json_file.extensions' => 'Gunakan berkas .json atau .txt.',
             'json_file.uploaded' => 'Unggahan gagal. Periksa ukuran berkas dan coba lagi.',
         ];
     }

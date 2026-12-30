@@ -1,15 +1,17 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Admin;
 
+use App\Models\Scholarship;
 use App\Models\ScrapeLog;
 use App\Models\User;
+use App\Models\UserScholarshipFlag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-class AdminScraperTest extends TestCase
+class ScraperUiTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -22,9 +24,11 @@ class AdminScraperTest extends TestCase
 
     public function test_only_admin_can_open_or_run_imports(): void
     {
+        $this->assertSame('/admin/scraper/run', route('admin.scraper.run', [], false));
+        $this->post('/admin/scraper/run')->assertRedirect('/login');
         $this->get('/admin/scraper')->assertRedirect('/login');
         $this->actingAs(User::factory()->create())->get('/admin/scraper')->assertForbidden();
-        $this->post('/admin/scraper')->assertForbidden();
+        $this->post('/admin/scraper/run')->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->get('/admin/scraper')->assertOk()->assertSee('Sinkronkan')->assertSee('Belum ada impor');
     }
@@ -33,15 +37,15 @@ class AdminScraperTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         foreach (['file:///tmp/example', 'https://localhost', 'http://127.0.0.1', 'https://[::1]', 'https://10.1.2.3', 'https://user@8.8.8.8'] as $url) {
-            $this->post('/admin/scraper', ['mode' => 'url', 'url' => $url])->assertSessionHasErrors('url');
+            $this->post('/admin/scraper/run', ['mode' => 'url', 'url' => $url])->assertSessionHasErrors('url');
         }
-        $this->post('/admin/scraper', ['mode' => 'text', 'text' => str_repeat('a', 20001)])->assertSessionHasErrors('text');
+        $this->post('/admin/scraper/run', ['mode' => 'text', 'text' => str_repeat('a', 20001)])->assertSessionHasErrors('text');
         foreach ([
             UploadedFile::fake()->create('large.json', 2049),
             UploadedFile::fake()->createWithContent('bad.json', '{'),
-            UploadedFile::fake()->createWithContent('bad.txt', '[{"slug":"bad"}]'),
+            UploadedFile::fake()->createWithContent('bad.csv', '[{"slug":"bad"}]'),
         ] as $file) {
-            $this->post('/admin/scraper', ['mode' => 'json', 'json_file' => $file])->assertSessionHasErrors('json_file');
+            $this->post('/admin/scraper/run', ['mode' => 'json', 'json_file' => $file])->assertSessionHasErrors('json_file');
         }
         Http::assertNothingSent();
         $this->assertDatabaseCount('scrape_logs', 0);
@@ -51,13 +55,24 @@ class AdminScraperTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $items = [['slug' => 'demo', 'name' => 'Program Demo', 'target_degrees' => ['S2']]];
-        foreach ([$items, ['items' => $items]] as $data) {
-            $file = UploadedFile::fake()->createWithContent('data.json', json_encode($data));
-            $this->post('/admin/scraper', ['mode' => 'json', 'json_file' => $file])
+        $user = User::factory()->create();
+        foreach ([$items, ['status' => 'SUCCESS', 'source_name' => 'demo', 'items' => $items]] as $index => $data) {
+            $file = UploadedFile::fake()->createWithContent($index ? 'data.txt' : 'data.json', json_encode($data));
+            $this->post('/admin/scraper/run', ['mode' => 'json', 'json_file' => $file])
                 ->assertSessionHasNoErrors()->assertRedirect('/admin/scraper');
             $this->get('/admin/scraper')->assertOk()->assertSee('1 ditemukan');
+            if ($index === 0) {
+                UserScholarshipFlag::create([
+                    'user_id' => $user->id, 'scholarship_id' => Scholarship::sole()->id,
+                    'is_bookmarked' => true, 'application_status' => 'DRAFTING', 'personal_notes' => 'Draf esai pribadi',
+                ]);
+            }
         }
         $this->assertDatabaseCount('scholarships', 1);
+        $this->assertDatabaseHas('user_scholarship_flags', [
+            'user_id' => $user->id, 'scholarship_id' => Scholarship::sole()->id,
+            'is_bookmarked' => true, 'application_status' => 'DRAFTING', 'personal_notes' => 'Draf esai pribadi',
+        ]);
         $this->assertDatabaseHas('scrape_logs', ['items_updated' => 1]);
         Http::assertNothingSent();
     }
@@ -65,11 +80,14 @@ class AdminScraperTest extends TestCase
     public function test_url_and_text_use_the_sidecar_and_display_paginated_logs(): void
     {
         Http::fake(['*/scrape' => Http::response(['status' => 'EMPTY', 'items' => []]),
-            '*/extract' => Http::response(['status' => 'FAILED', 'error' => 'Tidak terbaca'])]);
+            '*/extract' => Http::response(['status' => 'FAILED', 'error' => '<b>Tidak terbaca</b>'])]);
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        $this->post('/admin/scraper', ['mode' => 'url', 'url' => 'https://8.8.8.8/'])->assertSessionHasNoErrors();
-        $this->post('/admin/scraper', ['mode' => 'text', 'text' => str_repeat('a', 20000)])->assertSessionHasNoErrors();
+        $this->post('/admin/scraper/run', ['mode' => 'url', 'url' => 'https://8.8.8.8/'])->assertSessionHasNoErrors();
+        $this->post('/admin/scraper/run', ['mode' => 'text', 'text' => str_repeat('a', 20000), 'source_name' => 'Portal kampus'])->assertSessionHasNoErrors();
         Http::assertSentCount(2);
+        Http::assertSent(fn ($req) => ($req['source_name'] ?? null) === 'Portal kampus');
+        $this->get('/admin/scraper')->assertOk()->assertSee('<b>Tidak terbaca</b>')
+            ->assertDontSee('<b>Tidak terbaca</b>', false)->assertSee('Portal kampus');
         $this->assertDatabaseHas('scrape_logs', ['status' => 'FAILED']);
         foreach (range(1, 10) as $n) {
             ScrapeLog::first()->replicate()->save();
@@ -91,7 +109,20 @@ class AdminScraperTest extends TestCase
         $this->get('/admin/scraper')->assertOk()->assertDontSee('SQLSTATE private details');
 
         $bad = UploadedFile::fake()->createWithContent('sample.json', '[{"target_degrees":"S2"}]');
-        $this->post('/admin/scraper', ['mode' => 'json', 'json_file' => $bad])
+        $this->post('/admin/scraper/run', ['mode' => 'json', 'json_file' => $bad])
             ->assertSessionHasErrors(['json_file' => 'Item #1: Kolom target_degrees harus berupa daftar teks.']);
+    }
+
+    public function test_url_length_limit_is_independent_of_the_audit_log_length(): void
+    {
+        Http::fake(['*/scrape' => Http::response(['status' => 'EMPTY', 'items' => []])]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $url = str_pad('https://8.8.8.8/', 2048, 'a');
+        $this->post('/admin/scraper/run', ['mode' => 'url', 'url' => $url])->assertSessionHasNoErrors();
+        Http::assertSent(fn ($request) => $request['url'] === $url);
+        $this->post('/admin/scraper/run', ['mode' => 'url', 'url' => $url.'b'])->assertSessionHasErrors('url');
+        $this->post('/admin/scraper/run', ['mode' => 'text', 'text' => 'Demo', 'source_name' => str_repeat('x', 201)])
+            ->assertSessionHasErrors('source_name');
+        Http::assertSentCount(1);
     }
 }

@@ -3,9 +3,15 @@
 @section('content')
 @php
     $itemErrors = static function ($log) {
-        // Never render raw exception messages or text returned by the sidecar.
-        return array_filter(explode(' | ', (string) $log->error_message), static fn ($line) =>
-            preg_match('/^Item #\d+: (kolom [a-z_0-9.]+ tidak valid|source_url sudah digunakan program lain|gagal disimpan|format bukan array\/object)\.$/D', $line));
+        $message = trim((string) $log->error_message);
+        if ($message === '') {
+            return [];
+        }
+        if (preg_match('/SQLSTATE|Stack trace|Gagal menghubungi scraper service|Scraper HTTP error|cURL error/i', $message)) {
+            return ['Impor terhenti. Periksa layanan scraper dan format data sebelum mencoba lagi.'];
+        }
+
+        return explode(' | ', $message);
     };
     $action = 'inline-flex items-center justify-center rounded-lg px-4 min-h-[44px] font-semibold text-sm transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45 disabled:cursor-not-allowed';
     $primary = $action.' bg-accent hover:bg-accent-hover text-white';
@@ -18,6 +24,7 @@
     <header>
         <h1 class="font-display text-2xl sm:text-3xl font-bold">Portal Instansi Beasiswa</h1>
         <p class="text-sm text-slate-600 mt-2">Buka situs resmi atau sinkronkan program ke katalog. Untuk sumber lain, gunakan opsi impor lanjutan.</p>
+        <p class="text-sm text-slate-600 mt-2">Sinkronisasi, impor URL, dan tempel teks memerlukan container scraper aktif (<code>--profile scraper</code>). Unggah JSON bisa dilakukan offline.</p>
     </header>
     @if ($result)
         <div role="status" class="rounded-xl p-5 {{ $colors[$result->status] }}">
@@ -67,17 +74,23 @@
                 @endforeach
             </fieldset>
             @error('mode') <p role="alert" class="text-red-800">{{ $message }}</p> @enderror
-            @foreach (['url' => 'URL pengumuman', 'text' => 'Teks beasiswa (maks. 20.000 karakter)', 'json_file' => 'Berkas .json (maks. 2 MB)'] as $field => $label)
+            @foreach (['url' => 'URL pengumuman', 'text' => 'Teks beasiswa (maks. 20.000 karakter)', 'json_file' => 'JSON dalam berkas .json atau .txt (maks. 2 MB)'] as $field => $label)
                 <div x-show="mode === '{{ $field === 'json_file' ? 'json' : $field }}'" class="space-y-2">
                     <label class="block text-sm font-semibold" for="scr-{{ $field }}">{{ $label }}</label>
                     @if ($field === 'text')
                         <textarea name="text" id="scr-text" rows="6" maxlength="20000" class="{{ $input }}" aria-invalid="{{ $errors->has('text') ? 'true' : 'false' }}" aria-describedby="error-text" :disabled="mode !== 'text'">{{ old('text') }}</textarea>
+                        <p id="error-text" role="alert" class="text-sm text-red-800">{{ $errors->first('text') }}</p>
+                        <label class="block text-sm font-semibold" for="scr-source">Nama sumber (opsional)</label>
+                        <input name="source_name" id="scr-source" maxlength="200" class="{{ $input }}" value="{{ old('source_name') }}" :disabled="mode !== 'text'" aria-invalid="{{ $errors->has('source_name') ? 'true' : 'false' }}" aria-describedby="error-source">
+                        <p id="error-source" role="alert" class="text-sm text-red-800">{{ $errors->first('source_name') }}</p>
                     @elseif ($field === 'url')
-                        <input type="url" name="url" id="scr-url" maxlength="500" class="{{ $input }}" value="{{ old('url') }}" placeholder="https://lpdp.kemenkeu.go.id" aria-invalid="{{ $errors->has('url') ? 'true' : 'false' }}" aria-describedby="error-url" :disabled="mode !== 'url'">
+                        <input type="url" name="url" id="scr-url" maxlength="2048" class="{{ $input }}" value="{{ old('url') }}" placeholder="https://lpdp.kemenkeu.go.id" aria-invalid="{{ $errors->has('url') ? 'true' : 'false' }}" aria-describedby="error-url" :disabled="mode !== 'url'">
                     @else
-                        <input type="file" name="json_file" id="scr-json_file" accept=".json,application/json" class="{{ $input }}" aria-invalid="{{ $errors->has('json_file') ? 'true' : 'false' }}" aria-describedby="error-json_file" :disabled="mode !== 'json'">
+                        <input type="file" name="json_file" id="scr-json_file" accept=".json,.txt,application/json,text/plain" class="{{ $input }}" aria-invalid="{{ $errors->has('json_file') ? 'true' : 'false' }}" aria-describedby="error-json_file" :disabled="mode !== 'json'">
                     @endif
-                    <p role="alert" id="error-{{ $field }}" class="text-sm text-red-800">{{ $errors->first($field) }}</p>
+                    @if ($field !== 'text')
+                        <p role="alert" id="error-{{ $field }}" class="text-sm text-red-800">{{ $errors->first($field) }}</p>
+                    @endif
                 </div>
             @endforeach
             <button class="{{ $primary }}" :disabled="busy" x-text="busy ? 'Mengimpor…' : 'Mulai Impor'">Mulai Impor</button>

@@ -32,7 +32,7 @@ class ScraperController extends Controller
         $data = $request->validated();
         $log = match ($data['mode']) {
             'url' => $importer->importFromUrl($data['url']),
-            'text' => $importer->importFromText($data['text']),
+            'text' => $importer->importFromText($data['text'], $data['source_name'] ?? 'manual_paste'),
             'json' => $importer->importFromArray($request->items(), 'upload_json'),
         };
 
