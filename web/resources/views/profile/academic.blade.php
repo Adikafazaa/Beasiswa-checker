@@ -51,8 +51,8 @@
             <h2 class="font-display text-base font-bold text-navy">1. Data Akademik Wajib</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <label for="age" class="block text-sm font-semibold text-slate-800 mb-1.5">Usia (15-65 tahun)</label>
-                    <input id="age" name="age" type="number" inputmode="numeric" min="15" max="65" step="1" required
+                    <label for="age" class="block text-sm font-semibold text-slate-800 mb-1.5">Usia (15-80 tahun)</label>
+                    <input id="age" name="age" type="number" inputmode="numeric" min="15" max="80" step="1" required
                         value="{{ old('age', $profile?->age) }}"
                         aria-invalid="{{ $errors->has('age') ? 'true' : 'false' }}"
                         aria-describedby="err-age"
@@ -69,8 +69,8 @@
                         aria-invalid="{{ $errors->has('target_degree') ? 'true' : 'false' }}"
                         aria-describedby="err-target_degree"
                         class="{{ $inpCls }} {{ $errors->has('target_degree') ? 'border-red-600' : 'border-slate-300' }}">
-                        @foreach (['S1', 'S2', 'S3'] as $deg)
-                            <option value="{{ $deg }}" @selected(old('target_degree', $profile?->target_degree ?? 'S2') === $deg)>{{ $deg }}</option>
+                        @foreach (['S1', 'S2', 'S3', 'NON_DEGREE'] as $deg)
+                            <option value="{{ $deg }}" @selected(old('target_degree', $profile?->target_degree ?? 'S2') === $deg)>{{ $deg === 'NON_DEGREE' ? 'Non-Degree' : $deg }}</option>
                         @endforeach
                     </select>
                     @error('target_degree')

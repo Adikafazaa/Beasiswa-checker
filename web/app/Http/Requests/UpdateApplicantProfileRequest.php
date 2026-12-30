@@ -16,6 +16,7 @@ class UpdateApplicantProfileRequest extends FormRequest
         'Indonesia',
         'Hungary',
         'Japan',
+        'Global',
     ];
 
     public function authorize(): bool
@@ -55,8 +56,8 @@ class UpdateApplicantProfileRequest extends FormRequest
         $countryList = implode(',', self::ALLOWED_COUNTRIES);
 
         return [
-            'age' => ['required', 'integer', 'between:15,65'],
-            'target_degree' => ['required', 'string', 'in:S1,S2,S3'],
+            'age' => ['required', 'integer', 'between:15,80'],
+            'target_degree' => ['required', 'string', 'in:S1,S2,S3,NON_DEGREE'],
             'gpa' => ['required', 'numeric', 'between:0,4'],
             'major_field' => ['required', 'string', 'max:100', 'not_regex:/[<>]/'],
             'ielts_score' => ['nullable', 'numeric', 'between:0,9'],
@@ -78,9 +79,9 @@ class UpdateApplicantProfileRequest extends FormRequest
         return [
             'age.required' => 'Usia wajib diisi.',
             'age.integer' => 'Usia harus berupa bilangan bulat.',
-            'age.between' => 'Usia harus antara 15 sampai 65 tahun.',
+            'age.between' => 'Usia harus antara 15 sampai 80 tahun.',
             'target_degree.required' => 'Jenjang target wajib dipilih.',
-            'target_degree.in' => 'Jenjang target harus S1, S2, atau S3.',
+            'target_degree.in' => 'Jenjang target harus S1, S2, S3, atau NON_DEGREE.',
             'gpa.required' => 'IPK wajib diisi.',
             'gpa.numeric' => 'IPK harus berupa angka (contoh: 3.55 atau 3,55).',
             'gpa.between' => 'IPK harus antara 0.00 sampai 4.00.',

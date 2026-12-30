@@ -61,7 +61,7 @@ class ApplicantProfileController extends Controller
 
         $checks = [
             $profile->age !== null,
-            in_array($profile->target_degree, ['S1', 'S2', 'S3'], true),
+            in_array($profile->target_degree, ['S1', 'S2', 'S3', 'NON_DEGREE'], true),
             $profile->gpa !== null,
             is_string($profile->major_field) && trim($profile->major_field) !== '',
             $hasLanguage,
