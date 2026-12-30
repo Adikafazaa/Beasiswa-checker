@@ -1,29 +1,57 @@
-# Python bytecode & cache
+# =====================================================================
+# Laravel di subfolder web/
+# =====================================================================
+web/vendor/
+web/node_modules/
+web/public/build/
+web/public/hot
+web/public/storage
+web/storage/*.key
+web/storage/pail
+web/storage/logs/*.log
+web/storage/framework/cache/data/*
+web/storage/framework/sessions/*
+web/storage/framework/views/*
+!web/storage/framework/cache/data/.gitkeep
+!web/storage/framework/sessions/.gitkeep
+!web/storage/framework/views/.gitkeep
+web/bootstrap/cache/*.php
+!web/bootstrap/cache/.gitignore
+web/.env
+web/.env.backup
+web/.env.production
+web/.env.testing
+web/.phpunit.result.cache
+web/.phpunit.cache/
+
+# =====================================================================
+# Container override & Env root
+# =====================================================================
+.env
+compose.override.yaml
+docker-compose.override.yml
+
+# =====================================================================
+# Python (scraper/ & prototype Test/TUI-v1)
+# =====================================================================
 __pycache__/
 *.py[cod]
 *$py.class
-
-# Virtual environments
 .venv/
 venv/
-ENV/
-env/
-env.bak/
-venv.bak/
-
-# Environment configuration & API keys
-.env
-
-# Database & local session data
 data/*.db
 data/sessions/*.json
+scraper/sessions/*.json
 
-# IDE & Editor files
+# =====================================================================
+# IDE & OS
+# =====================================================================
 .vscode/
 .idea/
+.fleet/
+.nova/
+.zed/
 *.swp
 *.swo
-
-# Operating System files
 .DS_Store
 Thumbs.db
