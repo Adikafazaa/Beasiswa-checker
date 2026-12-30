@@ -36,7 +36,7 @@ async def scrape_web_page(
             "error": str(err),
         }
 
-    if not is_allowed(clean_url):
+    if not await asyncio.to_thread(is_allowed, clean_url):
         logger.warning("Target URL dilarang robots.txt: %s", clean_url)
         return {
             "url": clean_url,
@@ -47,7 +47,7 @@ async def scrape_web_page(
             "error": "Disallowed by robots.txt",
         }
 
-    delay = get_crawl_delay(clean_url)
+    delay = await asyncio.to_thread(get_crawl_delay, clean_url)
     if delay > 0:
         await asyncio.sleep(min(delay, 2.0))
 
@@ -60,6 +60,9 @@ async def scrape_web_page(
             blocked_redirect_error: list[str] = []
 
             async def _guard_route(route: Route) -> None:
+                if route.request.resource_type in {"image", "font", "media"}:
+                    await route.abort()
+                    return
                 req_url = route.request.url
                 if req_url.startswith(("data:", "blob:", "about:")):
                     await route.continue_()

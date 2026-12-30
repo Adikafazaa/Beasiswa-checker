@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import Any, Dict, List, Literal, Optional
 
@@ -22,7 +23,7 @@ class ScrapeRequest(BaseModel):
 
 class ExtractRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=20000)
-    source_name: str = Field(default="manual_paste", max_length=255)
+    source_name: str = Field(default="manual_paste", max_length=200)
 
 
 class ScraperResponse(BaseModel):
@@ -44,7 +45,7 @@ async def scrape_endpoint(payload: ScrapeRequest) -> ScraperResponse:
     except UnsafeUrlError as exc:
         return ScraperResponse(
             status="FAILED",
-            source_name=payload.url,
+            source_name=payload.url[:200],
             items=[],
             error=str(exc),
         )
@@ -53,26 +54,27 @@ async def scrape_endpoint(payload: ScrapeRequest) -> ScraperResponse:
     if not scrape_res["success"]:
         return ScraperResponse(
             status="FAILED",
-            source_name=clean_url,
+            source_name=clean_url[:200],
             items=[],
             error=scrape_res.get("error") or "Gagal mengambil halaman web.",
         )
 
-    items = extract_scholarships_from_text(
+    items = await asyncio.to_thread(
+        extract_scholarships_from_text,
         scrape_res.get("inner_text", ""),
-        source_url=scrape_res.get("url", clean_url),
+        scrape_res.get("url", clean_url),
     )
     if not items:
         return ScraperResponse(
             status="EMPTY",
-            source_name=scrape_res.get("url", clean_url),
+            source_name=scrape_res.get("url", clean_url)[:200],
             items=[],
             error="Tidak ada data beasiswa yang terdeteksi dari halaman tersebut.",
         )
 
     return ScraperResponse(
         status="SUCCESS",
-        source_name=scrape_res.get("url", clean_url),
+        source_name=scrape_res.get("url", clean_url)[:200],
         items=items,
         error=None,
     )

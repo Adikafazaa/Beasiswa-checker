@@ -3,13 +3,15 @@ import urllib.robotparser
 from typing import Dict
 from urllib.parse import urlparse
 
+import httpx
+
 logger = logging.getLogger(__name__)
 
 _robots_cache: Dict[str, urllib.robotparser.RobotFileParser] = {}
 
 
 def get_domain_robots_parser(url: str) -> urllib.robotparser.RobotFileParser:
-    """Fetch and parse robots.txt for a given target domain."""
+    """Fetch and parse robots.txt for a given target domain with a 5s timeout."""
     parsed = urlparse(url)
     domain = f"{parsed.scheme}://{parsed.netloc}"
 
@@ -21,9 +23,14 @@ def get_domain_robots_parser(url: str) -> urllib.robotparser.RobotFileParser:
     parser.set_url(robots_url)
 
     try:
-        parser.read()
+        resp = httpx.get(robots_url, timeout=5.0, follow_redirects=False)
+        if resp.status_code == 200:
+            parser.parse(resp.text.splitlines())
+        else:
+            parser.allow_all = True
     except Exception as err:
         logger.info("robots.txt tidak ditemukan untuk %s (%s). Izin default.", domain, err)
+        parser.allow_all = True
 
     _robots_cache[domain] = parser
     return parser

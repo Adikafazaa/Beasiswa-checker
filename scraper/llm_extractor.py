@@ -88,21 +88,22 @@ def normalize_scholarship_item(raw: Dict[str, Any], source_url: str = "") -> Opt
 
     provider = str(raw.get("provider") or "Penyelenggara Tidak Diketahui").strip()
     item_url = str(raw.get("source_url") or source_url or "").strip()
-    clean_url = strip_tracking_params(item_url) if item_url else None
+    clean_url = strip_tracking_params(item_url)[:500] if item_url else None
 
     countries_raw = raw.get("eligible_countries") or raw.get("target_countries")
+    min_gpa = _normalize_float(raw.get("min_gpa"), 0.0, 4.0)
     min_exp = _normalize_int(raw.get("min_work_exp_years"), 0, 50)
 
     return {
         "slug": build_deterministic_slug(name, clean_url or "", provider),
         "source_url": clean_url,
-        "name": name[:255],
-        "provider": provider[:255],
+        "name": name[:200],
+        "provider": provider[:200],
         "funding_type": _normalize_funding_type(raw.get("funding_type")),
         "target_degrees": _normalize_str_list(raw.get("target_degrees"), ["S2"], uppercase=True),
-        "eligible_countries": _normalize_str_list(countries_raw, ["GLOBAL"]),
+        "eligible_countries": _normalize_str_list(countries_raw, ["Global"]),
         "max_age": _normalize_int(raw.get("max_age"), 15, 99),
-        "min_gpa": _normalize_float(raw.get("min_gpa"), 0.0, 4.0),
+        "min_gpa": min_gpa if min_gpa is not None else 0.0,
         "min_ielts": _normalize_float(raw.get("min_ielts"), 0.0, 9.0),
         "min_toefl_ibt": _normalize_int(raw.get("min_toefl_ibt"), 0, 120),
         "min_toefl_itp": _normalize_int(raw.get("min_toefl_itp"), 310, 677),
@@ -132,9 +133,9 @@ def extract_scholarships_from_text(page_text: str, source_url: str = "") -> List
         "- provider: string (Penyelenggara / Kementerian / Yayasan)\n"
         "- funding_type: salah satu dari 'FULLY_FUNDED', 'PARTIAL', atau 'TUITION_ONLY'\n"
         "- target_degrees: array string dari ['S1', 'S2', 'S3']\n"
-        "- eligible_countries: array string negara tujuan, misal ['UK', 'Australia'] atau ['GLOBAL']\n"
+        "- eligible_countries: array string negara tujuan, misal ['UK', 'Australia'] atau ['Global']\n"
         "- max_age: integer atau null\n"
-        "- min_gpa: float (0.0-4.0) atau null\n"
+        "- min_gpa: float (0.0-4.0), default 0.0\n"
         "- min_ielts: float (0.0-9.0) atau null\n"
         "- min_toefl_ibt: integer (0-120) atau null\n"
         "- min_toefl_itp: integer (310-677) atau null\n"
@@ -194,7 +195,7 @@ def fallback_regex_extractor(page_text: str, source_url: str = "") -> List[Dict[
     funding_type = "PARTIAL" if "partial" in lower_text else "FULLY_FUNDED"
 
     gpa_match = re.search(r"(?:ipk|gpa)\s*(?:min(?:imal)?|>=|:)?\s*([0-3]\.\d{1,2}|4\.0{1,2})", lower_text)
-    min_gpa = float(gpa_match.group(1)) if gpa_match else None
+    min_gpa = float(gpa_match.group(1)) if gpa_match else 0.0
 
     ielts_match = re.search(r"ielts\s*(?:min(?:imal)?|>=|:)?\s*([4-8](?:\.[05])?|9\.0)", lower_text)
     min_ielts = float(ielts_match.group(1)) if ielts_match else None
@@ -216,7 +217,7 @@ def fallback_regex_extractor(page_text: str, source_url: str = "") -> List[Dict[
                 "provider": "Penyelenggara Terdeteksi",
                 "funding_type": funding_type,
                 "target_degrees": degrees,
-                "eligible_countries": ["GLOBAL"] if "international" in lower_text else ["Indonesia"],
+                "eligible_countries": ["Global"] if "international" in lower_text else ["Indonesia"],
                 "min_gpa": min_gpa,
                 "min_ielts": min_ielts,
                 "min_work_exp_years": 0,
