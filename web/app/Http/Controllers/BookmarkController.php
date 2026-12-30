@@ -37,7 +37,12 @@ class BookmarkController extends Controller
             $flag->update(['is_bookmarked' => false]);
             $message = 'Bookmark dihapus.';
         } elseif ($flag) {
-            $flag->update(['is_bookmarked' => true]);
+            $flag->update([
+                'is_bookmarked' => true,
+                'application_status' => $flag->application_status === 'UNMARKED'
+                    ? 'SAVED'
+                    : $flag->application_status,
+            ]);
             $message = 'Disimpan ke Bookmark.';
         } else {
             UserScholarshipFlag::create([

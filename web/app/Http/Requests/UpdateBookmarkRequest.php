@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Scholarship;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
 
 class UpdateBookmarkRequest extends FormRequest
 {
@@ -27,6 +30,18 @@ class UpdateBookmarkRequest extends FormRequest
             'application_status' => ['required', 'string', 'in:SAVED,DRAFTING,APPLIED,ACCEPTED,REJECTED'],
             'personal_notes' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        $scholarship = $this->route('scholarship');
+        $bag = $scholarship instanceof Scholarship
+            ? "bookmark_{$scholarship->id}"
+            : 'default';
+
+        throw (new ValidationException($validator))
+            ->errorBag($bag)
+            ->redirectTo($this->getRedirectUrl());
     }
 
     public function messages(): array

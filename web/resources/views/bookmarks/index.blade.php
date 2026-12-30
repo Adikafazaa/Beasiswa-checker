@@ -27,9 +27,22 @@
             @foreach ($flags as $flag)
                 @php
                     $s = $flag->scholarship;
-                    $notesVal = (string) old("personal_notes_{$s->id}", $flag->personal_notes ?? '');
+                    $cardBag = $errors->getBag("bookmark_{$s->id}");
+                    $hasCardError = $cardBag->any();
+                    $prioVal = $hasCardError ? old('priority_level', $flag->priority_level) : $flag->priority_level;
+                    $statusVal = $hasCardError ? old('application_status', $flag->application_status) : $flag->application_status;
+                    $notesVal = (string) ($hasCardError ? old('personal_notes', $flag->personal_notes ?? '') : ($flag->personal_notes ?? ''));
                 @endphp
                 <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-5">
+                    @if ($cardBag->any())
+                        <div role="alert" class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm">
+                            <ul class="list-disc pl-5 space-y-1">
+                                @foreach ($cardBag->all() as $errMsg)
+                                    <li>{{ $errMsg }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-3.5 min-w-0 flex-1">
                             <div class="w-14 h-14 rounded-xl border border-slate-200 overflow-hidden bg-slate-100 shrink-0">
@@ -44,7 +57,7 @@
                                 </p>
                             </div>
                         </div>
-                        <form method="POST" action="{{ route('bookmarks.destroy', $s) }}">
+                        <form method="POST" action="{{ route('bookmarks.destroy', $s) }}" onsubmit="return confirm('Hapus bookmark beserta catatan pribadi?')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="min-h-[44px] px-3.5 rounded-lg border border-red-300 text-red-700 text-xs font-semibold hover:bg-red-50 transition-colors shrink-0">
@@ -61,7 +74,7 @@
                                 <label for="priority-{{ $s->id }}" class="block text-xs font-bold text-slate-700 mb-1.5">Prioritas</label>
                                 <select id="priority-{{ $s->id }}" name="priority_level" class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm">
                                     @foreach (['HIGH', 'MEDIUM', 'LOW'] as $prio)
-                                        <option value="{{ $prio }}" @selected($flag->priority_level === $prio)>{{ $prio }}</option>
+                                        <option value="{{ $prio }}" @selected($prioVal === $prio)>{{ $prio }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -69,7 +82,7 @@
                                 <label for="status-{{ $s->id }}" class="block text-xs font-bold text-slate-700 mb-1.5">Status Lamaran</label>
                                 <select id="status-{{ $s->id }}" name="application_status" class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm">
                                     @foreach (['SAVED', 'DRAFTING', 'APPLIED', 'ACCEPTED', 'REJECTED'] as $st)
-                                        <option value="{{ $st }}" @selected($flag->application_status === $st)>{{ $st }}</option>
+                                        <option value="{{ $st }}" @selected($statusVal === $st)>{{ $st }}</option>
                                     @endforeach
                                 </select>
                             </div>
