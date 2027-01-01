@@ -43,10 +43,10 @@ class ScholarshipCatalogController extends Controller
         $query = Scholarship::query();
 
         if ($search !== '') {
-            $escaped = addcslashes($search, '%_\\');
-            $query->where(function ($sub) use ($escaped): void {
-                $sub->where('name', 'like', "%{$escaped}%")
-                    ->orWhere('provider', 'like', "%{$escaped}%");
+            $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(function ($sub) use ($pattern): void {
+                $sub->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("provider LIKE ? ESCAPE '!'", [$pattern]);
             });
         }
 
@@ -66,7 +66,10 @@ class ScholarshipCatalogController extends Controller
         }
 
         if ($openOnly) {
-            $query->whereDate('deadline_date', '>=', now()->toDateString());
+            $query->where(function ($sub): void {
+                $sub->whereNull('deadline_date')
+                    ->orWhereDate('deadline_date', '>=', now()->toDateString());
+            });
         }
 
         $scholarships = $query
