@@ -176,4 +176,30 @@ class MatchingEngineTest extends TestCase
         $this->assertSame(10, $sorted[1]['scholarship_id']);
         $this->assertFalse($sorted[1]['is_eligible']);
     }
+
+    public function test_empty_user_target_countries_matches_all_countries(): void
+    {
+        $profile = new UserProfile([
+            'age' => 23,
+            'target_degree' => 'S2',
+            'gpa' => 3.50,
+            'work_exp_years' => 0.0,
+            'target_countries' => [],
+        ]);
+
+        $scholarship = new Scholarship([
+            'slug' => 'japan_only',
+            'name' => 'Japan Only',
+            'provider' => 'JASSO',
+            'funding_type' => 'FULLY_FUNDED',
+            'target_degrees' => ['S2'],
+            'eligible_countries' => ['Japan'],
+            'min_gpa' => 3.00,
+            'min_work_exp_years' => 0.0,
+        ]);
+
+        $result = $this->engine->evaluateEligibility($profile, $scholarship);
+
+        $this->assertTrue($result['is_eligible']);
+    }
 }

@@ -85,6 +85,7 @@ class MatchingEngineService
         );
 
         $isGlobal = empty($scholarshipCountries)
+            || empty($userCountries)
             || in_array('global', $scholarshipCountries, true)
             || in_array('global', $userCountries, true);
         $hasOverlap = ! empty(array_intersect($userCountries, $scholarshipCountries));
