@@ -6,6 +6,8 @@ use App\Http\Requests\UpdateApplicantProfileRequest;
 use App\Models\UserProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 class ApplicantProfileController extends Controller
@@ -29,12 +31,18 @@ class ApplicantProfileController extends Controller
         $data = $request->validated();
         $data['target_countries'] = array_values(array_unique($data['target_countries'] ?? []));
 
-        UserProfile::updateOrCreate(
-            ['user_id' => $request->user()->id],
-            $data
-        );
+        DB::transaction(function () use ($request, $data) {
+            $profile = UserProfile::query()->lockForUpdate()->firstOrNew([
+                'user_id' => $request->user()->id,
+            ]);
+            $profile->fill($data);
+            if ($profile->isDirty()) {
+                $profile->last_ai_analysis = null;
+                $profile->save();
+            }
+        });
 
-        if ($request->boolean('onboarding')) {
+        if ($request->boolean('onboarding') && Route::has('scholarships.index')) {
             return redirect()
                 ->route('scholarships.index')
                 ->with('status', 'Profil akademik awal tersimpan. Selamat menjelajahi katalog.');

@@ -73,4 +73,29 @@ class ApplicantProfileTest extends TestCase
             'target_countries.0',
         ]);
     }
+
+    public function test_only_changes_to_the_signed_in_users_profile_clear_saved_advice(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $data = [
+            'age' => 23, 'target_degree' => 'S2', 'gpa' => 2.8, 'major_field' => 'Teknik',
+            'work_exp_years' => 0, 'publications_count' => 0, 'leadership_roles_count' => 0,
+            'has_community_service' => false, 'target_countries' => ['Japan'],
+        ];
+        foreach ([$user, $other] as $owner) {
+            $owner->profile()->create($data + ['last_ai_analysis' => 'Saran sebelumnya']);
+        }
+
+        $this->actingAs($user)->put('/profile/academic', ['gpa' => '2,80'] + $data)
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Saran sebelumnya', $user->fresh()->profile->last_ai_analysis);
+        $this->put('/profile/academic', ['gpa' => 5] + $data)->assertSessionHasErrors('gpa');
+        $this->assertSame('Saran sebelumnya', $user->fresh()->profile->last_ai_analysis);
+
+        $this->put('/profile/academic', ['gpa' => '3,85'] + $data)->assertSessionHasNoErrors();
+        $this->assertSame(3.85, $user->fresh()->profile->gpa);
+        $this->assertNull($user->fresh()->profile->last_ai_analysis);
+        $this->assertSame('Saran sebelumnya', $other->fresh()->profile->last_ai_analysis);
+    }
 }
