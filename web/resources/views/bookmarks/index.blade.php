@@ -9,18 +9,22 @@
             <h1 id="h-bookmarks" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Bookmark &amp; Tracker</h1>
             <p class="text-sm text-slate-600 mt-1.5">Atur prioritas, status dokumen, dan catatan, lalu klik Simpan Perubahan.</p>
         </div>
-        <a href="{{ route('scholarships.index') }}" class="min-h-[44px] px-4 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover inline-flex items-center transition-colors shrink-0">
-            Tambah dari Katalog
-        </a>
+        @if (Route::has('scholarships.index'))
+            <a href="{{ route('scholarships.index') }}" class="min-h-[44px] px-4 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover inline-flex items-center transition-colors shrink-0">
+                Tambah dari Katalog
+            </a>
+        @endif
     </div>
 
     @if ($flags->isEmpty())
         <div class="bg-white rounded-xl border border-slate-200 p-8 sm:p-10 text-center">
             <h2 class="font-display text-xl font-bold text-slate-900">Daftar bookmark masih kosong</h2>
-            <p class="text-sm text-slate-600 mt-1.5">Tandai beasiswa dari katalog untuk mulai melacak progres pendaftaranmu.</p>
-            <a href="{{ route('scholarships.index') }}" class="mt-5 min-h-[44px] px-5 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover inline-flex items-center transition-colors">
-                Buka Katalog
-            </a>
+            @if (Route::has('scholarships.index'))
+                <p class="text-sm text-slate-600 mt-1.5">Tandai beasiswa dari katalog untuk mulai melacak progres pendaftaranmu.</p>
+                <a href="{{ route('scholarships.index') }}" class="mt-5 min-h-[44px] px-5 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover inline-flex items-center transition-colors">
+                    Buka Katalog
+                </a>
+            @endif
         </div>
     @else
         <div class="space-y-5">
@@ -49,9 +53,13 @@
                                 @include('scholarships._thumb', ['alt' => $s->name, 'width' => 56, 'height' => 56])
                             </div>
                             <div class="min-w-0 flex-1">
-                                <a href="{{ route('scholarships.show', $s->slug) }}" class="font-display text-base sm:text-lg font-bold text-slate-900 hover:underline truncate block max-w-full min-h-[44px] leading-[44px]">
-                                    {{ $s->name }}
-                                </a>
+                                @if (Route::has('scholarships.show'))
+                                    <a href="{{ route('scholarships.show', $s->slug) }}" class="font-display text-base sm:text-lg font-bold text-slate-900 hover:underline truncate block max-w-full min-h-[44px] leading-[44px]">
+                                        {{ $s->name }}
+                                    </a>
+                                @else
+                                    <span class="font-display text-base font-bold text-slate-900">{{ $s->name }}</span>
+                                @endif
                                 <p class="text-xs tabular-nums text-slate-600 -mt-1">
                                     {{ $s->provider }} &middot; Batas: {{ $s->deadline_date ? $s->deadline_date->translatedFormat('j F Y') : 'Fleksibel' }}
                                 </p>
