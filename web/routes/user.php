@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\ApplicantProfileController;
 use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ScholarshipCatalogController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile/academic', [ApplicantProfileController::class, 'edit'])
